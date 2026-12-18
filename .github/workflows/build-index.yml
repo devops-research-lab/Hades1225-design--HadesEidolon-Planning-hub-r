@@ -1,52 +1,37 @@
 name: Build index.json
-
-on:
-  push:
-    branches: [ main, master ]    # 同時支援 main 和 master
-  workflow_dispatch:
-
 permissions:
   contents: write
   pull-requests: write
-
 jobs:
   build-index:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main               # 明確抓 main
-          fetch-depth: 0
-          persist-credentials: true   # 預設就是 true，寫出來更直觀
-          token: ${{ secrets.GITHUB_TOKEN }}
-          
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+    - uses: actions/checkout@v4
+      with:
+        ref: main
+        fetch-depth: 0
+        persist-credentials: true
+        token: ${{ secrets.GITHUB_TOKEN }}
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    - name: Build index.json
+      run: 'python scripts/build_index.py
 
-      - name: Build index.json
-        run: |
-          python scripts/build_index.py
+        '
+    - name: Configure Git identity
+      run: 'git config user.name "github-actions[bot]"
 
-      - name: Configure Git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # 建立 / 更新專用分支
-      # 確保可以提交
-      - name: Commit updated index to main
-        env:
-          TZ: Asia/Taipei
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/index.json
-          # 只有有變更才提交
-          if ! git diff --staged --quiet; then
-            git commit -m "build(index): refresh $(date -u +'%Y-%m-%dT%H:%M:%SZ') [skip ci]"
-            git push origin HEAD:main
-          else
-            echo "No index changes."
-          fi
-      # 🔹 修正這裡：指定 PR base 為預設分支，避免 b
+        '
+    - name: Commit updated index to main
+      env:
+        TZ: Asia/Taipei
+      run: "git config user.name  \"github-actions[bot]\"\ngit config user.email \"41898282+github-actions[bot]@users.noreply.github.com\"\ngit add public/index.json\n# 只有有變更才提交\nif ! git diff --staged --quiet; then\n  git commit -m \"build(index): refresh $(date -u +'%Y-%m-%dT%H:%M:%SZ') [skip ci]\"\n  git push origin HEAD:main\nelse\n  echo \"No index changes.\"\nfi\n"
+'on':
+  push:
+    branches:
+    - main
+    - master
+  workflow_dispatch: null
